@@ -9,6 +9,7 @@ const apiRequest = async (endpoint, options = {}) => {
       ...options,
       headers: {
         Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...options.headers,
       },
     });
@@ -19,19 +20,57 @@ const apiRequest = async (endpoint, options = {}) => {
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(
-      body.message || `API Error: ${response.status} ${response.statusText}`,
+    const error = new Error(
+      body.message || `API Error: ${response.status} ${response.statusText}`
     );
+    error.response = { data: body, status: response.status };
+    throw error;
   }
 
+  if (response.status === 204) return null;
   return response.json();
 };
 
-// Backend product -> purane (FakeStore jaisa) shape, taaki purane pages na tutein
-//   price  = discount ke baad ki price (rupees, ab ×83 NAHI karna)
-//   mrp    = original price
-//   image  = thumbnail
-//   rating = { rate, count }
+// ====================== api object (ProductDetails ke liye zaroori) ======================
+export const api = {
+  get: async (path, config = {}) => {
+    let url = path;
+    if (config.params) {
+      const query = new URLSearchParams(config.params).toString();
+      url += (path.includes("?") ? "&" : "?") + query;
+    }
+    const data = await apiRequest(url, { signal: config.signal });
+    return { data };
+  },
+
+  post: async (path, body = {}, config = {}) => {
+    const data = await apiRequest(path, {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal: config.signal,
+    });
+    return { data };
+  },
+
+  put: async (path, body = {}, config = {}) => {
+    const data = await apiRequest(path, {
+      method: "PUT",
+      body: JSON.stringify(body),
+      signal: config.signal,
+    });
+    return { data };
+  },
+
+  delete: async (path, config = {}) => {
+    const data = await apiRequest(path, {
+      method: "DELETE",
+      signal: config.signal,
+    });
+    return { data };
+  },
+};
+
+// Backend product -> purane (FakeStore jaisa) shape
 const normalize = (p) => ({
   ...p,
   mrp: p.price,
@@ -40,17 +79,17 @@ const normalize = (p) => ({
   rating: { rate: p.rating ?? 0, count: p.ratingCount ?? 0 },
 });
 
-// Get all products (saare pages jod kar ek array)
+// Get all products
 export const getAllProducts = async (signal) => {
   const limit = 100;
   const first = await apiRequest(`/products?limit=${limit}&page=1`, { signal });
-  let products = first.products;
+  let products = first.products || [];
 
   for (let page = 2; page <= (first.pages || 1); page++) {
     const next = await apiRequest(`/products?limit=${limit}&page=${page}`, {
       signal,
     });
-    products = products.concat(next.products);
+    products = products.concat(next.products || []);
   }
   return products.map(normalize);
 };
@@ -78,18 +117,18 @@ export const getProductWithRelated = async (id, signal) => {
   };
 };
 
-// Get all categories -> ["mobiles", "fashion", ...]  (slug strings, purane jaisa)
+// Get all categories (slug strings)
 export const getAllCategories = async (signal) => {
   const cats = await apiRequest("/products/categories", { signal });
   return cats.map((c) => c.slug);
 };
 
-// Categories with name + icon -> [{ name, slug, icon }]
+// Categories with name + icon
 export const getCategoryList = async (signal) => {
   return apiRequest("/products/categories", { signal });
 };
 
-// Get products by category (slug)
+// Get products by category
 export const getProductsByCategory = async (category, signal) => {
   if (!category) {
     throw new Error("Category is required");
@@ -97,27 +136,27 @@ export const getProductsByCategory = async (category, signal) => {
 
   const data = await apiRequest(
     `/products/category/${encodeURIComponent(category)}?limit=100`,
-    { signal },
+    { signal }
   );
   return data.products.map(normalize);
 };
 
-// Search products (ab server par search hoti hai)
+// Search products
 export const searchProducts = async (query, signal) => {
   const term = query.trim();
   if (!term) return getAllProducts(signal);
 
   const data = await apiRequest(
     `/products/search?q=${encodeURIComponent(term)}&limit=100`,
-    { signal },
+    { signal }
   );
   return data.products.map(normalize);
 };
 
-// Filter and sort products on the client (pehle jaisa hi)
+// Filter and sort on client
 export const filterProducts = (
   products,
-  { category = "all", query = "", sort = "default" } = {},
+  { category = "all", query = "", sort = "default" } = {}
 ) => {
   let result = [...products];
 
@@ -132,7 +171,7 @@ export const filterProducts = (
       (product) =>
         product.title.toLowerCase().includes(term) ||
         product.description.toLowerCase().includes(term) ||
-        product.category.toLowerCase().includes(term),
+        product.category.toLowerCase().includes(term)
     );
   }
 
@@ -159,3 +198,5 @@ export const filterProducts = (
 
   return result;
 };
+
+export default api;
