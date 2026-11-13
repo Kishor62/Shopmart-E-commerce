@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
-import { api } from "../services/api";
+import { api } from "../api";
 import { ProductDetailSkeleton } from "../components/Skeleton";
 import {
   ArrowLeft,
@@ -25,7 +25,7 @@ import {
   Check,
 } from "lucide-react";
 
-const FREE_SHIPPING_ABOVE = 499;
+const FREE_SHIPPING_ABOVE = 499; // backend .env ke FREE_SHIPPING_ABOVE jaisa hi rakho
 const MAX_QTY = 10;
 const PIN_KEY = "shopmart_pincode";
 
@@ -33,6 +33,7 @@ const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const titleCase = (s = "") =>
   s.replace(/[-_]/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 
+// Rating badge ka rang: 3.5+ hara, usse kam peela
 const badgeColor = (r) => (r >= 3.5 ? "bg-emerald-600" : "bg-amber-500");
 
 const LEVELS = [
@@ -48,20 +49,14 @@ function postedAgo(date) {
   if (days <= 0) return "Posted today";
   if (days === 1) return "Posted yesterday";
   if (days < 30) return `Posted ${days} days ago`;
-  return `Posted on ${new Date(date).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })}`;
+  return `Posted on ${new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
 function RatingBadge({ value, count, className = "" }) {
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
       <span
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-bold text-white ${badgeColor(
-          value,
-        )}`}
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-bold text-white ${badgeColor(value)}`}
       >
         {Number(value).toFixed(1)} <Star size={12} className="fill-white" />
       </span>
@@ -80,7 +75,7 @@ const Card = ({ children, className = "" }) => (
   </section>
 );
 
-// ---------------- Image Gallery ----------------
+// ---------------- Image gallery: swipe + dots (+ thumbnails on desktop) ----------------
 function Gallery({ images, title, discount }) {
   const ref = useRef(null);
   const [index, setIndex] = useState(0);
@@ -89,7 +84,6 @@ function Gallery({ images, title, discount }) {
     const el = ref.current;
     if (el) setIndex(Math.round(el.scrollLeft / el.clientWidth));
   };
-
   const goTo = (i) =>
     ref.current?.scrollTo({
       left: i * ref.current.clientWidth,
@@ -132,9 +126,7 @@ function Gallery({ images, title, discount }) {
                 key={i}
                 onClick={() => goTo(i)}
                 aria-label={`Image ${i + 1}`}
-                className={`h-1 w-8 rounded-full transition-colors ${
-                  i === index ? "bg-blue-600" : "bg-slate-200"
-                }`}
+                className={`h-1 w-8 rounded-full transition-colors ${i === index ? "bg-blue-600" : "bg-slate-200"}`}
               />
             ))}
           </div>
@@ -148,9 +140,7 @@ function Gallery({ images, title, discount }) {
               key={src + i}
               onClick={() => goTo(i)}
               aria-label={`Show image ${i + 1}`}
-              className={`h-16 w-16 overflow-hidden rounded-lg border-2 bg-white ${
-                i === index ? "border-blue-600" : "border-transparent"
-              }`}
+              className={`h-16 w-16 overflow-hidden rounded-lg border-2 bg-white ${i === index ? "border-blue-600" : "border-transparent"}`}
             >
               <img src={src} alt="" className="h-full w-full object-contain" />
             </button>
@@ -161,7 +151,7 @@ function Gallery({ images, title, discount }) {
   );
 }
 
-// ---------------- Pincode Bar ----------------
+// ---------------- Delivery pincode bar ----------------
 function PincodeBar() {
   const [pin, setPin] = useState(() => {
     try {
@@ -181,7 +171,7 @@ function PincodeBar() {
     try {
       localStorage.setItem(PIN_KEY, value);
     } catch {
-      /* private mode */
+      /* private mode: just keep it in memory */
     }
     setEditing(false);
     setErr("");
@@ -289,11 +279,9 @@ function Reviews({ productId, product, onChanged }) {
       setStars(0);
       setMsg("Thanks! Your review has been saved.");
       await load(1);
-      onChanged?.();
+      onChanged?.(); // product ki rating bhi refresh ho
     } catch (err) {
-      setMsg(
-        err.response?.data?.message || err.message || "Could not post review",
-      );
+      setMsg(err.response?.data?.message || "Could not post review");
     } finally {
       setPosting(false);
     }
@@ -313,11 +301,10 @@ function Reviews({ productId, product, onChanged }) {
       </h2>
 
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+        {/* Average box */}
         <div className="w-full shrink-0 overflow-hidden rounded-xl border border-slate-200 sm:w-48">
           <div
-            className={`flex items-center justify-center gap-2 py-3 text-white ${badgeColor(
-              avg,
-            )}`}
+            className={`flex items-center justify-center gap-2 py-3 text-white ${badgeColor(avg)}`}
           >
             <span className="text-4xl font-black">
               {Number(avg).toFixed(1)}
@@ -335,6 +322,7 @@ function Reviews({ productId, product, onChanged }) {
           </p>
         </div>
 
+        {/* Bars */}
         {hasReviews && (
           <div className="flex-1 space-y-2">
             {LEVELS.map((l) => (
@@ -357,6 +345,7 @@ function Reviews({ productId, product, onChanged }) {
         )}
       </div>
 
+      {/* Write a review */}
       <div className="mt-6 rounded-xl bg-slate-50 p-4">
         {user ? (
           <form onSubmit={submit}>
@@ -414,6 +403,7 @@ function Reviews({ productId, product, onChanged }) {
         )}
       </div>
 
+      {/* Review list */}
       <div className="mt-2 divide-y divide-slate-100">
         {summary && list.length === 0 && (
           <p className="py-6 text-center text-sm text-slate-500">
@@ -424,9 +414,7 @@ function Reviews({ productId, product, onChanged }) {
           <div key={r.id} className="py-4">
             <div className="flex items-center gap-3">
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold text-white ${badgeColor(
-                  r.rating,
-                )}`}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold text-white ${badgeColor(r.rating)}`}
               >
                 {r.rating} <Star size={12} className="fill-white" />
               </span>
@@ -463,7 +451,7 @@ function Reviews({ productId, product, onChanged }) {
   );
 }
 
-// ---------------- Main Page ----------------
+// ---------------- Page ----------------
 export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -499,51 +487,27 @@ export default function ProductDetails() {
 
     fetchProduct(controller.signal)
       .catch((err) => {
-        if (err.name === "CanceledError" || err.name === "AbortError") return;
-        console.error("Product fetch error:", err);
-        setError(
-          err.response?.data?.message || err.message || "Product not found",
-        );
+        if (err.name === "CanceledError") return;
+        setError(err.response?.data?.message || "Product not found");
       })
       .finally(() => setLoading(false));
 
     return () => controller.abort();
   }, [fetchProduct]);
 
-  // Check if product is already in wishlist
+  // Is product ko wishlist kiya hai ya nahi (sirf logged-in user ke liye)
   useEffect(() => {
     setWishlisted(false);
     if (!user) return;
     api
       .get("/wishlist")
-      .then((res) =>
-        setWishlisted(res.data.products?.some((p) => p.id === id) || false),
-      )
+      .then((res) => setWishlisted(res.data.products.some((p) => p.id === id)))
       .catch(() => {});
   }, [user, id]);
 
   const flash = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(""), 1800);
-  };
-
-  // ---------- Wishlist Toggle (YAHAN HAI) ----------
-  const toggleWishlist = async () => {
-    if (!user) {
-      return navigate("/login", { state: { from: location } });
-    }
-    try {
-      const res = await api.post("/wishlist/toggle", {
-        productId: product.id,
-      });
-      setWishlisted(res.data.wishlisted);
-      flash(
-        res.data.wishlisted ? "Added to wishlist" : "Removed from wishlist",
-      );
-    } catch (err) {
-      console.error("Wishlist error:", err);
-      flash("Could not update wishlist");
-    }
   };
 
   if (loading) return <ProductDetailSkeleton />;
@@ -566,6 +530,7 @@ export default function ProductDetails() {
     );
   }
 
+  // ---------- Derived values ----------
   const images = product.images?.length
     ? product.images
     : [product.thumbnail].filter(Boolean);
@@ -577,7 +542,16 @@ export default function ProductDetails() {
   const outOfStock = stock <= 0;
   const maxQty = Math.min(stock, MAX_QTY);
   const freeDelivery = finalPrice * quantity >= FREE_SHIPPING_ABOVE;
-  const specs = product.specs || [];
+  // specs array ya object (key: value) dono chalega
+  const rawSpecs = product.specs;
+  const specs = Array.isArray(rawSpecs)
+    ? rawSpecs.filter((s) => s && s.label)
+    : rawSpecs && typeof rawSpecs === "object"
+      ? Object.entries(rawSpecs).map(([label, value]) => ({
+          label,
+          value: String(value),
+        }))
+      : [];
   const highlights = specs.slice(0, 6);
   const detailRows = [
     ["Brand", product.brand],
@@ -591,7 +565,7 @@ export default function ProductDetails() {
     addToCart({
       id: product.id,
       name: product.title,
-      price: finalPrice,
+      price: finalPrice, // backend ka price rupees mein hai, conversion nahi
       image: product.thumbnail || images[0],
       mrp: product.price,
       stock: product.stock,
@@ -606,6 +580,19 @@ export default function ProductDetails() {
     navigate("/cart");
   };
 
+  const toggleWishlist = async () => {
+    if (!user) return navigate("/login", { state: { from: location } });
+    try {
+      const res = await api.post("/wishlist/toggle", { productId: product.id });
+      setWishlisted(res.data.wishlisted);
+      flash(
+        res.data.wishlisted ? "Added to wishlist" : "Removed from wishlist",
+      );
+    } catch {
+      flash("Could not update wishlist");
+    }
+  };
+
   const share = async () => {
     const url = window.location.href;
     try {
@@ -615,7 +602,7 @@ export default function ProductDetails() {
         flash("Link copied");
       }
     } catch {
-      /* cancelled */
+      /* user cancelled */
     }
   };
 
@@ -627,7 +614,7 @@ export default function ProductDetails() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      /* blocked */
+      /* clipboard blocked */
     }
   };
 
@@ -681,6 +668,7 @@ export default function ProductDetails() {
       </div>
 
       <div className="mx-auto max-w-6xl space-y-3 px-3 py-3 sm:px-4 sm:py-5">
+        {/* Breadcrumb (desktop) */}
         <nav className="hidden text-sm text-slate-500 lg:block">
           <Link to="/" className="hover:text-blue-600">
             Home
@@ -698,6 +686,7 @@ export default function ProductDetails() {
         <PincodeBar />
 
         <div className="grid gap-3 lg:grid-cols-2 lg:gap-6">
+          {/* LEFT: images */}
           <div className="lg:sticky lg:top-28 lg:self-start">
             <Gallery
               key={product.id}
@@ -707,14 +696,13 @@ export default function ProductDetails() {
             />
           </div>
 
+          {/* RIGHT: info */}
           <div className="space-y-3">
             <Card>
               <div className="flex items-start gap-3">
                 <h1 className="flex-1 text-lg font-medium leading-snug text-slate-800 sm:text-xl">
                   {product.title}
                 </h1>
-
-                {/* ========== WISHLIST BUTTON ========== */}
                 <button
                   onClick={toggleWishlist}
                   className="flex shrink-0 flex-col items-center gap-0.5 text-xs text-slate-600"
@@ -725,8 +713,6 @@ export default function ProductDetails() {
                   />
                   Wishlist
                 </button>
-                {/* ==================================== */}
-
                 <button
                   onClick={share}
                   className="flex shrink-0 flex-col items-center gap-0.5 text-xs text-slate-600"
@@ -810,9 +796,11 @@ export default function ProductDetails() {
                 </div>
               )}
 
+              {/* Desktop buttons (mobile par neeche sticky bar hai) */}
               <ActionButtons className="mt-5 hidden lg:flex" />
             </Card>
 
+            {/* Payment / delivery info */}
             <Card className="space-y-3">
               <div className="flex items-center gap-3 text-sm text-slate-700">
                 <Wallet size={20} className="shrink-0 text-blue-600" />
@@ -839,6 +827,7 @@ export default function ProductDetails() {
               </div>
             </Card>
 
+            {/* Seller (sirf tab jab backend mein seller set ho) */}
             {product.seller?.name && (
               <Card className="flex items-center gap-3">
                 <div className="grid h-12 w-12 place-items-center rounded-full bg-blue-50 text-blue-600">
@@ -862,6 +851,7 @@ export default function ProductDetails() {
               </Card>
             )}
 
+            {/* Highlights (specs) */}
             {highlights.length > 0 && (
               <Card>
                 <div className="mb-3 flex items-center justify-between">
@@ -887,6 +877,7 @@ export default function ProductDetails() {
               </Card>
             )}
 
+            {/* Additional details */}
             <Card>
               <button
                 onClick={() => setDetailsOpen((o) => !o)}
@@ -897,9 +888,7 @@ export default function ProductDetails() {
                 </h2>
                 <ChevronDown
                   size={20}
-                  className={`transition-transform ${
-                    detailsOpen ? "rotate-180" : ""
-                  }`}
+                  className={`transition-transform ${detailsOpen ? "rotate-180" : ""}`}
                 />
               </button>
               {detailsOpen && (
@@ -917,6 +906,7 @@ export default function ProductDetails() {
               )}
             </Card>
 
+            {/* Description */}
             {product.description && (
               <Card>
                 <h2 className="mb-2 text-lg font-bold text-slate-900">
@@ -930,7 +920,7 @@ export default function ProductDetails() {
                     {product.tags.map((t) => (
                       <Link
                         key={t}
-                        to={`/products?search=${encodeURIComponent(t)}`}
+                        to={`/products?q=${encodeURIComponent(t)}`}
                         className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-600"
                       >
                         #{t}
@@ -943,6 +933,7 @@ export default function ProductDetails() {
           </div>
         </div>
 
+        {/* Similar products */}
         {related.length > 0 && (
           <Card>
             <h2 className="mb-3 text-lg font-bold text-slate-900">
@@ -998,6 +989,7 @@ export default function ProductDetails() {
           </Card>
         )}
 
+        {/* Reviews */}
         <Reviews
           productId={product.id}
           product={product}
@@ -1005,6 +997,7 @@ export default function ProductDetails() {
         />
       </div>
 
+      {/* Mobile sticky bar. bottom-[72px] = aapke BottomNav ki height; kam/zyada ho to ye number badlo */}
       <div className="fixed inset-x-0 bottom-[72px] z-40 border-t border-slate-200 bg-white p-3 md:bottom-0 lg:hidden">
         <ActionButtons />
       </div>

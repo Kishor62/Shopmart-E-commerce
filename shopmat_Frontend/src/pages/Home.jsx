@@ -1,168 +1,164 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getAllProducts } from "../services/ProductService";
-import Banner from "./Banner";
-import ProductGrid from "../components/ProductGrid";
-import {
-  Smartphone,
-  Shirt,
-  Home as HomeIcon,
-  Sparkles,
-  Dumbbell,
-  ChevronRight,
-  Loader2,
-} from "lucide-react";
+import { ArrowRight, Headphones, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { api } from "../api";
+import useCategories from "../hooks/useCategories";
+import useHomeContent from "../hooks/useHomeContent";
+import BannerSlider from "../components/BannerSlider";
+import FeatureCards from "../components/FeatureCards";
+import ProductCard from "../components/ProductCard";
+import { Skeleton } from "../components/Skeleton";
 
-const Home = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const CAT_STYLE = [
+  "bg-rose-50", "bg-sky-50", "bg-amber-50", "bg-emerald-50",
+  "bg-violet-50", "bg-orange-50", "bg-teal-50", "bg-pink-50",
+];
 
-  // Categories
-  // Links /products?category=... par hain (Products page yahi padhta hai).
-  // Pehle /category/... tha, jiska koi route nahi tha, isliye 404 aata tha.
-  const categories = [
-    {
-      name: "Electronics",
-      icon: <Smartphone size={24} />,
-      path: "/products?category=electronics",
-    },
-    {
-      name: "Fashion",
-      icon: <Shirt size={24} />,
-      path: "/products?category=men%27s clothing",
-    },
-    {
-      name: "Home",
-      icon: <HomeIcon size={24} />,
-      path: "/products?category=jewelery",
-    },
-    {
-      name: "Beauty",
-      icon: <Sparkles size={24} />,
-      path: "/products?category=women%27s clothing",
-    },
-    {
-      name: "Sports",
-      icon: <Dumbbell size={24} />,
-      path: "/products?category=electronics",
-    },
-  ];
+const TRUST = [
+  { Icon: Truck, title: "Free Delivery", sub: "On orders above ₹499" },
+  { Icon: RotateCcw, title: "Easy Returns", sub: "7 days return policy" },
+  { Icon: ShieldCheck, title: "Secure Payment", sub: "UPI, Cards, COD" },
+  { Icon: Headphones, title: "24x7 Support", sub: "We are here to help" },
+];
 
+function SectionHead({ title, sub, to }) {
+  return (
+    <div className="mb-3 flex items-end justify-between">
+      <div>
+        <h2 className="text-lg font-bold text-slate-900 sm:text-xl">{title}</h2>
+        {sub && <p className="text-sm text-slate-500">{sub}</p>}
+      </div>
+      {to && (
+        <Link to={to} className="flex items-center gap-1 text-sm font-semibold text-blue-600 hover:underline">
+          View all <ArrowRight size={16} />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// Mobile par side-scroll, desktop par grid
+function ProductRow({ products, loading }) {
+  return (
+    <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5 [&::-webkit-scrollbar]:hidden">
+      {loading
+        ? [...Array(5)].map((_, i) => <Skeleton key={i} className="h-64 w-40 shrink-0 sm:w-auto" />)
+        : products.slice(0, 5).map((p) => <ProductCard key={p.id} p={p} className="w-40 shrink-0 sm:w-auto" />)}
+    </div>
+  );
+}
+
+// Ek section ka data laata hai: /products?sort=..&category=..
+function useProducts(params) {
+  const [state, setState] = useState({ products: [], loading: true });
+  const key = JSON.stringify(params);
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        const data = await getAllProducts();
-        setProducts(data);
-      } catch (err) {
-        setError(err.message || "Failed to load products");
-      } finally {
-        setLoading(false);
-      }
+    let alive = true;
+    api
+      .get("/products", { params: { limit: 10, ...params } })
+      .then((r) => alive && setState({ products: r.data.products, loading: false }))
+      .catch(() => alive && setState({ products: [], loading: false }));
+    return () => {
+      alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return state;
+}
 
-    fetchProducts();
-  }, []);
+export default function Home() {
+  const { slides, cards, loading: contentLoading } = useHomeContent();
+  const categories = useCategories();
 
-  // Best Selling = highest rated
-  const bestSelling = [...products]
-    .sort((a, b) => (b.rating?.rate || 0) - (a.rating?.rate || 0))
-    .slice(0, 8);
+  const deals = useProducts({ sort: "discount" });
+  const trending = useProducts({ sort: "rating" });
+  const fresh = useProducts({ sort: "newest" });
+  const budget = useProducts({ maxPrice: 499, sort: "rating" });
 
-  // New Arrivals = last 8 products
-  const newArrivals = [...products].slice(-8).reverse();
-
-  // Loading State
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-          <p className="text-slate-500 font-medium">Loading products...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Error State
-  if (error) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-red-500 font-medium text-lg mb-4">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-6 py-2.5 bg-blue-500 text-white rounded-xl font-medium"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="min-h-screen bg-[#F6F7FB]">
-      {/* ========== BANNER ========== */}
-      <Banner />
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-4 sm:py-6">
+      {/* 1. Banner (admin se change hota hai) */}
+      <BannerSlider slides={slides} loading={contentLoading} />
 
-      {/* ========== CATEGORIES ========== */}
-      {/* Mobile: 5 chhote icons ek row mein | Laptop: cards ka grid */}
-      <section className="max-w-7xl mx-auto px-4 pt-6 pb-2 lg:py-8">
-        <div className="flex justify-between lg:grid lg:grid-cols-5 lg:gap-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat.name}
-              to={cat.path}
-              className="flex w-[62px] flex-col items-center gap-2 lg:w-auto lg:flex-row lg:gap-3.5 lg:rounded-[20px] lg:border lg:border-slate-200 lg:bg-white lg:px-[18px] lg:py-4 lg:transition lg:hover:shadow-md"
-            >
-              <div className="grid h-14 w-14 place-items-center rounded-[18px] border border-slate-200 bg-white text-blue-600 lg:h-[52px] lg:w-[52px] lg:rounded-2xl lg:border-0 lg:bg-blue-50">
-                {cat.icon}
-              </div>
-              <span className="whitespace-nowrap text-xs font-semibold text-slate-900 lg:text-[15px] lg:font-bold">
-                {cat.name}
-              </span>
-            </Link>
-          ))}
+      {/* 2. Festival / feature cards */}
+      <FeatureCards cards={cards} loading={contentLoading} />
+
+      {/* 3. Shop by category */}
+      <section>
+        <SectionHead title="Shop by Category" to="/categories" />
+        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-8 [&::-webkit-scrollbar]:hidden">
+          {categories === null
+            ? [...Array(8)].map((_, i) => <Skeleton key={i} className="h-24 w-20 shrink-0 sm:w-auto" />)
+            : categories.map((c, i) => (
+                <Link
+                  key={c.slug}
+                  to={`/products?category=${c.slug}`}
+                  className="group w-20 shrink-0 text-center sm:w-auto"
+                >
+                  <div className={`mx-auto grid aspect-square w-full place-items-center rounded-2xl text-3xl transition group-hover:-translate-y-0.5 group-hover:shadow-md ${CAT_STYLE[i % CAT_STYLE.length]}`}>
+                    {c.image ? <img src={c.image} alt="" className="h-3/4 w-3/4 object-contain" /> : c.icon || "🛍️"}
+                  </div>
+                  <p className="mt-1.5 line-clamp-1 text-xs font-semibold text-slate-700">{c.name}</p>
+                </Link>
+              ))}
         </div>
       </section>
 
-      {/* ========== BEST SELLING ========== */}
-      <section className="max-w-7xl mx-auto px-4 py-5 lg:py-6">
-        <div className="flex items-center justify-between mb-3.5 lg:mb-5">
-          <h2 className="text-xl font-extrabold tracking-tight text-slate-900 lg:text-[26px]">
-            Best Selling Products
-          </h2>
-          <Link
-            to="/products"
-            className="text-blue-700 text-sm font-bold flex items-center gap-0.5 hover:underline lg:text-[15px]"
-          >
-            View All <ChevronRight size={16} />
+      {/* 4. Top deals */}
+      <section className="rounded-3xl bg-gradient-to-r from-rose-500 to-orange-400 p-4 sm:p-6">
+        <div className="mb-3 flex items-end justify-between text-white">
+          <div>
+            <h2 className="text-lg font-bold sm:text-xl">🔥 Top Deals</h2>
+            <p className="text-sm text-white/90">Sabse zyada discount wale products</p>
+          </div>
+          <Link to="/products?sort=discount" className="flex items-center gap-1 text-sm font-semibold hover:underline">
+            View all <ArrowRight size={16} />
           </Link>
         </div>
-
-        <ProductGrid products={bestSelling} />
+        <ProductRow products={deals.products} loading={deals.loading} />
       </section>
 
-      {/* ========== NEW ARRIVALS ========== */}
-      <section className="max-w-7xl mx-auto px-4 py-5 pb-12 lg:py-6">
-        <div className="flex items-center justify-between mb-3.5 lg:mb-5">
-          <h2 className="text-xl font-extrabold tracking-tight text-slate-900 lg:text-[26px]">
-            New Arrivals
-          </h2>
-          <Link
-            to="/products?sort=newest"
-            className="text-blue-700 text-sm font-bold flex items-center gap-0.5 hover:underline lg:text-[15px]"
-          >
-            View All <ChevronRight size={16} />
+      {/* 5. Trending */}
+      <section>
+        <SectionHead title="Trending Now" sub="Customers ke favourite" to="/products?sort=rating" />
+        <ProductRow products={trending.products} loading={trending.loading} />
+      </section>
+
+      {/* 6. Under 499 */}
+      <section>
+        <div className="mb-3 flex items-center justify-between rounded-2xl bg-slate-900 px-5 py-4 text-white">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">Budget store</p>
+            <h2 className="text-xl font-extrabold sm:text-2xl">Everything under ₹499</h2>
+          </div>
+          <Link to="/products?maxPrice=499" className="rounded-full bg-white px-4 py-2 text-sm font-bold text-slate-900">
+            Shop now
           </Link>
         </div>
+        <ProductRow products={budget.products} loading={budget.loading} />
+      </section>
 
-        <ProductGrid products={newArrivals} />
+      {/* 7. New arrivals */}
+      <section>
+        <SectionHead title="New Arrivals" sub="Abhi abhi aaye" to="/products?sort=newest" />
+        <ProductRow products={fresh.products} loading={fresh.loading} />
+      </section>
+
+      {/* 8. Trust badges */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {TRUST.map(({ Icon, title, sub }) => (
+          <div key={title} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">
+              <Icon size={22} />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-slate-900">{title}</p>
+              <p className="text-xs text-slate-500">{sub}</p>
+            </div>
+          </div>
+        ))}
       </section>
     </div>
   );
-};
-
-export default Home;
+}

@@ -5,7 +5,7 @@ import { AuthProvider } from "./context/AuthContext";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
+import ErrorBoundary from "./components/ErrorBoundary";
 import BottomNav from "./components/BottomNav";
 import { HomeSkeleton } from "./components/Skeleton";
 
@@ -17,6 +17,7 @@ const Categories = lazy(() => import("./pages/Categories"));
 const Cart = lazy(() => import("./pages/Cart"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Checkout = lazy(() => import("./pages/Checkout"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Auth/Login"));
 const Signup = lazy(() => import("./pages/Auth/Signup"));
@@ -29,6 +30,11 @@ const Contact = lazy(() => import("./pages/Contact"));
 
 
 // Page badalne par upar scroll kar deta hai
+function Routed({ children }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -49,6 +55,7 @@ export default function App() {
 
             <main className="flex-1">
               {/* Page load hone tak skeleton dikhega */}
+              <Routed>
               <Suspense fallback={<HomeSkeleton />}>
                 <Routes>
                   {/* ========== Public Routes ========== */}
@@ -64,6 +71,7 @@ export default function App() {
                   <Route path="/about" element={<About />} />
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/checkout" element={<Checkout />} />
+                  <Route path="/order-success/:id" element={<OrderSuccess />} />
                   <Route path="/wishlist" element={<Wishlist />} />
 
                   {/* ========== Protected Routes (Dashboard) ========== */}
@@ -97,9 +105,8 @@ export default function App() {
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>
+              </Routed>
             </main>
-
-            <Footer />
 
             {/* Mobile bottom tab bar + uske neeche content na chhupe, isliye jagah */}
             <BottomNav />
