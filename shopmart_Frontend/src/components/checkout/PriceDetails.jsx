@@ -10,9 +10,15 @@ export default function PriceDetails({ totals, collapsible = false, id }) {
   return (
     <section id={id} className="bg-white p-4 sm:rounded-2xl sm:p-5">
       {collapsible ? (
-        <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between">
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className="flex w-full items-center justify-between"
+        >
           <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-          <ChevronDown size={22} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+          <ChevronDown
+            size={22}
+            className={`transition-transform ${open ? "rotate-180" : ""}`}
+          />
         </button>
       ) : (
         <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
@@ -22,18 +28,30 @@ export default function PriceDetails({ totals, collapsible = false, id }) {
         <>
           <dl className="mt-5 space-y-4 text-[15px]">
             <div className="flex justify-between">
-              <dt className="border-b border-dashed border-slate-400 text-slate-600">Product Price</dt>
+              <dt className="border-b border-dashed border-slate-400 text-slate-600">
+                Product Price
+              </dt>
               <dd className="text-slate-900">+ {inr(totals.mrpTotal)}</dd>
             </div>
             {totals.discount > 0 && (
               <div className="flex justify-between text-emerald-700">
-                <dt className="border-b border-dashed border-emerald-500">Total Discounts</dt>
+                <dt className="border-b border-dashed border-emerald-500">
+                  Total Discounts
+                </dt>
                 <dd>- {inr(totals.discount)}</dd>
               </div>
             )}
             <div className="flex justify-between">
-              <dt className="border-b border-dashed border-slate-400 text-slate-600">Delivery Charges</dt>
-              <dd className={totals.shipping === 0 ? "font-semibold text-emerald-700" : "text-slate-900"}>
+              <dt className="border-b border-dashed border-slate-400 text-slate-600">
+                Delivery Charges
+              </dt>
+              <dd
+                className={
+                  totals.shipping === 0
+                    ? "font-semibold text-emerald-700"
+                    : "text-slate-900"
+                }
+              >
                 {totals.shipping === 0 ? "FREE" : `+ ${inr(totals.shipping)}`}
               </dd>
             </div>

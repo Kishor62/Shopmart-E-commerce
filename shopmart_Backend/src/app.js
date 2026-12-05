@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 
 import { env } from "./config/env.js";
 import routes from "./routes/index.js";
+import { UPLOAD_DIR } from "./middleware/upload.js";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import { notFound, errorHandler } from "./middleware/error.js";
 import { razorpayWebhook } from "./controllers/paymentController.js";
@@ -22,6 +23,7 @@ app.use(
   cors({
     origin: env.clientOrigins,
     credentials: true, // allow the auth cookie
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"], // admin panel PATCH/DELETE use karta hai
   })
 );
 app.use(compression());
@@ -33,6 +35,17 @@ app.post("/api/payment/webhook", express.raw({ type: "application/json" }), razo
 
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
+
+// Admin ki upload ki hui images. helmet default mein "same-origin" lagata hai, jisse frontend
+// (alag port/domain) par image dikhti nahi, isliye is route par "cross-origin" allow karna zaroori hai.
+app.use(
+  "/uploads",
+  (_req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+  },
+  express.static(UPLOAD_DIR, { maxAge: "7d", index: false, dotfiles: "deny" })
+);
 
 app.get("/api/health", (_req, res) => {
   res.json({

@@ -1,136 +1,140 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { LogOut, MapPin, Package, Settings, Trash2 } from "lucide-react";
-import { api } from "../../api";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import {api} from "../../api";
 import { useAuth, getErrorMessage } from "../../context/AuthContext";
+
+import ProfileSidebar from "../../components/Profile/ProfileSidebar";
+import ProfileHeader from "../../components/Profile/ProfileHeader";
+import PersonalDetails from "../../components/Profile/PersonalDetails";
+import SavedAddresses from "../../components/Profile/SavedAddresses";
+import ProfileQuickLinks from "../../components/Profile/ProfileQuickLinks";
 
 export default function Profile() {
   const { user, logout, isAdmin, refreshUser } = useAuth();
-  const navigate = useNavigate();
-  const [name, setName] = useState(user.name || "");
-  const [phone, setPhone] = useState(user.phone || "");
-  const [addresses, setAddresses] = useState(user.addresses || []);
-  const [msg, setMsg] = useState({ text: "", ok: true });
-  const [saving, setSaving] = useState(false);
 
-  const save = async (e) => {
+  const navigate = useNavigate();
+
+  const currentUser = user || {};
+
+  const [name, setName] = useState(currentUser.name || "");
+  const [phone, setPhone] = useState(currentUser.phone || "");
+
+  const [addresses, setAddresses] = useState(currentUser.addresses || []);
+
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+
+  useEffect(() => {
+    setName(currentUser.name || "");
+    setPhone(currentUser.phone || "");
+    setAddresses(currentUser.addresses || []);
+  }, [currentUser.name, currentUser.phone, currentUser.addresses]);
+
+  // Update profile
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    setSaving(true);
-    setMsg({ text: "", ok: true });
+
+    if (!name.trim()) {
+      alert("Please enter your name");
+      return;
+    }
+
+    if (phone && phone.length !== 10) {
+      alert("Please enter a valid 10 digit phone number");
+      return;
+    }
+
     try {
-      const body = { name: name.trim() };
-      if (phone.trim()) body.phone = phone.trim();
-      await api.patch("/auth/me", body);
+      setSaving(true);
+
+      await api.patch("/auth/me", {
+        name: name.trim(),
+        phone: phone.trim(),
+      });
+
       await refreshUser();
-      setMsg({ text: "Profile save ho gayi", ok: true });
-    } catch (err) {
-      setMsg({ text: getErrorMessage(err), ok: false });
+
+      alert("Profile updated successfully");
+    } catch (error) {
+      alert(getErrorMessage(error));
     } finally {
       setSaving(false);
     }
   };
 
-  const removeAddress = async (id) => {
+  // Remove saved address
+  const handleRemoveAddress = async (id) => {
+    if (!id) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to remove this address?",
+    );
+
+    if (!confirmed) return;
+
     try {
+      setDeletingId(id);
+
       const res = await api.delete(`/auth/addresses/${id}`);
-      setAddresses(res.data.addresses);
-    } catch (err) {
-      setMsg({ text: getErrorMessage(err), ok: false });
+
+      setAddresses(res.data.addresses || []);
+
+      await refreshUser();
+    } catch (error) {
+      alert(getErrorMessage(error));
+    } finally {
+      setDeletingId(null);
     }
   };
 
-  const input = "h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-blue-500";
+  // Logout
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
+  };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-      <div className="flex items-center gap-4 rounded-2xl bg-white p-5">
-        <span className="grid h-16 w-16 place-items-center rounded-full bg-blue-600 text-2xl font-black text-white">
-          {(user.name || "U")[0].toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold text-slate-900">{user.name}</h1>
-          <p className="truncate text-sm text-slate-500">{user.email}</p>
-          {isAdmin && <span className="mt-1 inline-block rounded bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700">ADMIN</span>}
+    <div className="min-h-screen bg-gray-50 px-4 py-6 md:px-8 md:py-10">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-800">My Account</h1>
+
+          <p className="mt-2 text-gray-500">
+            Manage your profile and account information
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[260px_1fr]">
+          <ProfileSidebar
+            user={currentUser}
+            isAdmin={isAdmin}
+            onLogout={handleLogout}
+          />
+
+          <main className="min-w-0 space-y-6">
+            <ProfileHeader user={currentUser} />
+
+            <PersonalDetails
+              name={name}
+              setName={setName}
+              phone={phone}
+              setPhone={setPhone}
+              email={currentUser.email}
+              saving={saving}
+              onSave={handleSaveProfile}
+            />
+
+            <SavedAddresses
+              addresses={addresses}
+              onRemove={handleRemoveAddress}
+              deletingId={deletingId}
+            />
+
+            <ProfileQuickLinks />
+          </main>
         </div>
       </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Link to="/order-history" className="flex items-center gap-2 rounded-2xl bg-white p-4 font-semibold text-slate-800">
-          <Package className="text-blue-600" /> My Orders
-        </Link>
-        <Link to="/settings" className="flex items-center gap-2 rounded-2xl bg-white p-4 font-semibold text-slate-800">
-          <Settings className="text-blue-600" /> Settings
-        </Link>
-        {isAdmin && (
-          <Link to="/admin/home" className="col-span-2 flex items-center gap-2 rounded-2xl bg-violet-50 p-4 font-semibold text-violet-800 sm:col-span-1">
-            Admin: Home banners
-          </Link>
-        )}
-      </div>
-
-      <form onSubmit={save} className="space-y-3 rounded-2xl bg-white p-5">
-        <h2 className="text-lg font-bold">Personal details</h2>
-        <label className="block text-sm font-medium text-slate-700">
-          Name
-          <input className={`${input} mt-1`} value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          Email
-          <input className={`${input} mt-1 bg-slate-50 text-slate-500`} value={user.email} disabled />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          Phone
-          <input
-            className={`${input} mt-1`}
-            inputMode="numeric"
-            maxLength={10}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-            placeholder="10 digit mobile number"
-          />
-        </label>
-        {msg.text && <p className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</p>}
-        <button disabled={saving} className="h-11 rounded-xl bg-blue-600 px-8 font-semibold text-white disabled:opacity-60">
-          {saving ? "Saving..." : "Save changes"}
-        </button>
-      </form>
-
-      <section className="rounded-2xl bg-white p-5">
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
-          <MapPin size={20} className="text-blue-600" /> Saved addresses
-        </h2>
-        {addresses.length === 0 ? (
-          <p className="text-sm text-slate-500">Abhi koi address nahi. Checkout ke waqt address add kar sakte ho.</p>
-        ) : (
-          <div className="space-y-3">
-            {addresses.map((a) => (
-              <div key={a._id} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-[15px]">
-                <div className="flex-1">
-                  <p className="font-semibold text-slate-900">{a.fullName}</p>
-                  <p className="text-slate-600">
-                    {a.line1}
-                    {a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state} - {a.pincode}
-                  </p>
-                  <p className="text-slate-600">Phone: {a.phone}</p>
-                </div>
-                <button onClick={() => removeAddress(a._id)} aria-label="Delete address" className="p-1 text-slate-400 hover:text-red-600">
-                  <Trash2 size={18} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <button
-        onClick={async () => {
-          await logout();
-          navigate("/");
-        }}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white p-4 font-semibold text-rose-600"
-      >
-        <LogOut size={20} /> Logout
-      </button>
     </div>
   );
 }

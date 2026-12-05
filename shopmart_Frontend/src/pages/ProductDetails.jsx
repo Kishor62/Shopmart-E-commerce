@@ -139,26 +139,26 @@ function Gallery({ images, title, discount }) {
 
 // ---------------- Delivery pincode bar ----------------
 function PincodeBar() {
-  const [pin, setPin] = useState(() => {
-    try {
-      return localStorage.getItem(PIN_KEY) || "";
-    } catch {
-      return "";
-    }
-  });
+  // Pincode save nahi hota: page kholne par khali rahega.
+  // User khud pincode daalega aur Apply dabayega, tabhi "Delivering to ..." dikhega.
+  const [pin, setPin] = useState("");
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const [err, setErr] = useState("");
+
+  // Browser mein pehle se saved purana pincode (jaise 801109) ek baar hata do
+  useEffect(() => {
+    try {
+      localStorage.removeItem(PIN_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const save = (e) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(value)) return setErr("Enter a valid 6 digit pincode");
     setPin(value);
-    try {
-      localStorage.setItem(PIN_KEY, value);
-    } catch {
-      /* private mode: just keep it in memory */
-    }
     setEditing(false);
     setErr("");
   };

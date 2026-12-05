@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 import { api } from "../api";
 
 const AuthContext = createContext(null);
@@ -8,7 +14,8 @@ export const getErrorMessage = (err, fallback = "Kuch galat ho gaya") => {
   const d = err?.response?.data;
   if (d?.details?.length) return d.details.map((x) => x.message).join(", ");
   if (d?.message) return d.message;
-  if (err?.code === "ERR_NETWORK") return "Server se connect nahi ho paya. Backend chal raha hai?";
+  if (err?.code === "ERR_NETWORK")
+    return "Server se connect nahi ho paya. Backend chal raha hai?";
   return fallback;
 };
 
@@ -55,7 +62,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser, isAdmin: user?.role === "admin" }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        signup,
+        logout,
+        refreshUser,
+        isAdmin: user?.role === "admin",
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

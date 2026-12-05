@@ -10,7 +10,8 @@ function sendAuth(res, user, status = 200) {
 
 export async function register(req, res) {
   const { name, email, password, phone } = req.body;
-  if (await User.exists({ email })) throw new AppError("Email already registered", 409);
+  if (await User.exists({ email }))
+    throw new AppError("Email already registered", 409);
   const user = await User.create({ name, email, password, phone }); // role is never taken from client
   sendAuth(res, user, 201);
 }

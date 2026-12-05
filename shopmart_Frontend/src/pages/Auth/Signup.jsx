@@ -64,7 +64,7 @@ export default function Signup() {
       });
 
       notify("Account created successfully!", "success");
-      navigate("/", { replace: true });
+      navigate("/login", { replace: true });
     } catch (error) {
       notify(getErrorMessage(error, "Signup failed"));
     } finally {
