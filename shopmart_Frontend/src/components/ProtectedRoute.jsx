@@ -20,9 +20,7 @@ export default function ProtectedRoute({ role, adminOnly, children }) {
   const auth = useAuth();
   const ctxUser = auth.user;
   const location = useLocation();
-  const [state, setState] = useState(
-    ctxUser ? { user: ctxUser } : { checking: true },
-  );
+  const [state, setState] = useState(ctxUser ? { user: ctxUser } : { checking: true });
 
   useEffect(() => {
     if (ctxUser) {
@@ -40,17 +38,11 @@ export default function ProtectedRoute({ role, adminOnly, children }) {
   }, [ctxUser]);
 
   if (state.checking) {
-    return (
-      <div className="grid min-h-[60vh] place-items-center text-sm text-slate-400">
-        Checking access...
-      </div>
-    );
+    return <div className="grid min-h-[60vh] place-items-center text-sm text-slate-400">Checking access...</div>;
   }
-  if (!state.user)
-    return <Navigate to="/login" replace state={{ from: location }} />;
+  if (!state.user) return <Navigate to="/login" replace state={{ from: location }} />;
   const need = adminOnly ? "admin" : role;
-  if (need && state.user.role !== need)
-    return <Navigate to="/unauthorized" replace />;
+  if (need && state.user.role !== need) return <Navigate to="/unauthorized" replace />;
 
   return children ?? <Outlet />;
 }

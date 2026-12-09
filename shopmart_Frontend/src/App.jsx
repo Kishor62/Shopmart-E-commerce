@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { CartProvider } from "./context/CartContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { LocationProvider } from "./context/LocationContext";
 import { api } from "./api";
 import { setWishlist, clearWishlist } from "./redux/slices/wishlistSlice";
 
@@ -40,25 +41,14 @@ const OrderHistory = lazy(() => import("./pages/Dashboard/OrderHistory"));
 
 // User dashboard
 const UserDashboard = lazy(() => import("./pages/Dashboard/UserDashboard"));
-const UserProfile = lazy(
-  () => import("./pages/Dashboard/UserProfile/UserProfile"),
-);
-const EditProfile = lazy(
-  () => import("./pages/Dashboard/UserProfile/EditProfile"),
-);
-const ChangePassword = lazy(
-  () => import("./pages/Dashboard/UserProfile/ChangePassword"),
-);
+const UserProfile = lazy(() => import("./pages/Dashboard/UserProfile/UserProfile"));
+const EditProfile = lazy(() => import("./pages/Dashboard/UserProfile/EditProfile"));
+const ChangePassword = lazy(() => import("./pages/Dashboard/UserProfile/ChangePassword"));
 const MyOrders = lazy(() => import("./pages/Dashboard/MyOrders/MyOrders"));
-const UserOrderDetails = lazy(
-  () => import("./pages/Dashboard/MyOrders/OrderDetails"),
-);
-const MyWishlist = lazy(
-  () => import("./pages/Dashboard/MyWishlist/MyWishlist"),
-);
-const MyAddresses = lazy(
-  () => import("./pages/Dashboard/MyAddresses/MyAddresses"),
-);
+const UserOrderDetails = lazy(() => import("./pages/Dashboard/MyOrders/OrderDetails"));
+const OrderTracking = lazy(() => import("./pages/Dashboard/MyOrders/OrderTracking"));
+const MyWishlist = lazy(() => import("./pages/Dashboard/MyWishlist/MyWishlist"));
+const MyAddresses = lazy(() => import("./pages/Dashboard/MyAddresses/MyAddresses"));
 const UserSettings = lazy(() => import("./pages/Dashboard/Settings/Settings"));
 
 // Admin
@@ -68,18 +58,12 @@ const ProductList = lazy(() => import("./pages/admin/Products/ProductList"));
 const AddProduct = lazy(() => import("./pages/admin/Products/AddProduct"));
 const EditProduct = lazy(() => import("./pages/admin/Products/EditProduct"));
 const OrderList = lazy(() => import("./pages/admin/Orders/OrderList"));
-const AdminOrderDetails = lazy(
-  () => import("./pages/admin/Orders/OrderDetails"),
-);
+const AdminOrderDetails = lazy(() => import("./pages/admin/Orders/OrderDetails"));
 const UserList = lazy(() => import("./pages/admin/Users/UserList"));
 const UserDetails = lazy(() => import("./pages/admin/Users/UserDetails"));
-const CategoryList = lazy(
-  () => import("./pages/admin/Categories/CategoryList"),
-);
+const CategoryList = lazy(() => import("./pages/admin/Categories/CategoryList"));
 const CouponList = lazy(() => import("./pages/admin/Coupons/CouponList"));
-const AdminSettings = lazy(
-  () => import("./pages/admin/Settings/AdminSettings"),
-);
+const AdminSettings = lazy(() => import("./pages/admin/Settings/AdminSettings"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -110,9 +94,7 @@ function Routed({ children }) {
 // Login/Signup, /dashboard aur /admin ke apne layout hain: wahan site ka Navbar/Footer nahi dikhana
 function Shell({ children }) {
   const { pathname } = useLocation();
-  const bare =
-    /^\/(login|register|dashboard|admin)(\/|$)/.test(pathname) ||
-    pathname === "/unauthorized";
+  const bare = /^\/(login|register|dashboard|admin)(\/|$)/i.test(pathname) || pathname === "/unauthorized";
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F7FB] font-sans text-slate-900">
       {!bare && <Navbar />}
@@ -130,6 +112,7 @@ export default function App() {
       <ScrollToTop />
       <AuthProvider>
         <CartProvider>
+          <LocationProvider>
           <WishlistSync />
           <Shell>
             <Routed>
@@ -151,62 +134,22 @@ export default function App() {
                   <Route path="/contact" element={<Contact />} />
 
                   {/* ========== Login zaroori ========== */}
-                  <Route
-                    path="/checkout"
-                    element={
-                      <ProtectedRoute>
-                        <Checkout />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/order-success/:id"
-                    element={
-                      <ProtectedRoute>
-                        <OrderSuccess />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/profile"
-                    element={
-                      <ProtectedRoute>
-                        <Profile />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/settings"
-                    element={
-                      <ProtectedRoute>
-                        <Settings />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/order-history"
-                    element={
-                      <ProtectedRoute>
-                        <OrderHistory />
-                      </ProtectedRoute>
-                    }
-                  />
+                  <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+                  <Route path="/order-success/:id" element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>} />
+                  <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                  <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                  <Route path="/order-history" element={<ProtectedRoute><OrderHistory /></ProtectedRoute>} />
 
                   {/* ========== User Dashboard ========== */}
                   <Route element={<ProtectedRoute />}>
-                    <Route
-                      path="/dashboard"
-                      element={<DashboardLayout variant="user" />}
-                    >
+                    <Route path="/dashboard" element={<DashboardLayout variant="user" />}>
                       <Route index element={<UserDashboard />} />
                       <Route path="profile" element={<UserProfile />} />
                       <Route path="profile/edit" element={<EditProfile />} />
-                      <Route
-                        path="profile/change-password"
-                        element={<ChangePassword />}
-                      />
+                      <Route path="profile/change-password" element={<ChangePassword />} />
                       <Route path="orders" element={<MyOrders />} />
                       <Route path="orders/:id" element={<UserOrderDetails />} />
+                      <Route path="orders/:id/track" element={<OrderTracking />} />
                       <Route path="wishlist" element={<MyWishlist />} />
                       <Route path="addresses" element={<MyAddresses />} />
                       <Route path="settings" element={<UserSettings />} />
@@ -215,23 +158,16 @@ export default function App() {
 
                   {/* ========== Admin (sirf admin) ========== */}
                   <Route element={<ProtectedRoute role="admin" />}>
-                    <Route
-                      path="/admin"
-                      element={<DashboardLayout variant="admin" />}
-                    >
+                    <Route path="/admin" element={<DashboardLayout variant="admin" />}>
                       <Route index element={<AdminDashboard />} />
                       <Route path="home" element={<AdminHome />} />
                       <Route path="products" element={<ProductList />} />
+                      <Route path="products/add" element={<AddProduct />} />
                       <Route path="products/new" element={<AddProduct />} />
-                      <Route
-                        path="products/:id/edit"
-                        element={<EditProduct />}
-                      />
+                      <Route path="products/edit/:id" element={<EditProduct />} />
+                      <Route path="products/:id/edit" element={<EditProduct />} />
                       <Route path="orders" element={<OrderList />} />
-                      <Route
-                        path="orders/:id"
-                        element={<AdminOrderDetails />}
-                      />
+                      <Route path="orders/:id" element={<AdminOrderDetails />} />
                       <Route path="users" element={<UserList />} />
                       <Route path="users/:id" element={<UserDetails />} />
                       <Route path="categories" element={<CategoryList />} />
@@ -246,6 +182,7 @@ export default function App() {
               </Suspense>
             </Routed>
           </Shell>
+          </LocationProvider>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

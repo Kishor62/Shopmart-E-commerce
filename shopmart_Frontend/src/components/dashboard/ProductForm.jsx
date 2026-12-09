@@ -1,9 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Plus, Trash2 } from "lucide-react";
 import { getErrorMessage } from "../../context/AuthContext";
 import useCategories from "../../hooks/useCategories";
-import ImageUpload from "./ImageUpload";
+import MultiImageUpload from "./MultiImageUpload";
 import { ErrorNote, btnPrimary, inputCls } from "./DashboardCard";
+
+// specs array [{label,value}] ya object {RAM:"12 GB"} dono ko form ki rows banao
+const toSpecRows = (sp) =>
+  Array.isArray(sp)
+    ? sp.filter((x) => x && x.label).map((x) => ({ label: x.label, value: String(x.value ?? "") }))
+    : sp && typeof sp === "object"
+    ? Object.entries(sp).map(([label, value]) => ({ label, value: String(value) }))
+    : [];
 
 const EMPTY = {
   title: "",
@@ -12,7 +21,8 @@ const EMPTY = {
   price: "",
   discountPercentage: 0,
   stock: 0,
-  thumbnail: "",
+  images: [],
+  specs: [],
   description: "",
   tags: "",
 };
@@ -23,6 +33,8 @@ export default function ProductForm({ initial, submitLabel = "Save product", onS
   const [f, setF] = useState(() => ({
     ...EMPTY,
     ...(initial || {}),
+    images: initial?.images?.length ? initial.images : initial?.thumbnail ? [initial.thumbnail] : [],
+    specs: toSpecRows(initial?.specs),
     tags: Array.isArray(initial?.tags) ? initial.tags.join(", ") : initial?.tags || "",
   }));
   const [saving, setSaving] = useState(false);
@@ -35,21 +47,30 @@ export default function ProductForm({ initial, submitLabel = "Save product", onS
     setSaving(true);
     setError("");
     try {
-      await onSubmit({
+      if (!f.images.length) throw new Error("Kam se kam 1 image jodo");
+      const specs = f.specs.map((r) => ({ label: r.label.trim(), value: r.value.trim() })).filter((r) => r.label && r.value);
+      const base = {
         title: f.title.trim(),
         brand: f.brand.trim(),
         category: f.category,
         price: Number(f.price),
         discountPercentage: Number(f.discountPercentage) || 0,
         stock: Number(f.stock) || 0,
-        thumbnail: f.thumbnail,
-        images: f.thumbnail ? [f.thumbnail] : [],
+        thumbnail: f.images[0],
+        images: f.images,
         description: f.description,
         tags: String(f.tags || "")
           .split(",")
           .map((t) => t.trim().toLowerCase())
           .filter(Boolean),
-      });
+      };
+      try {
+        await onSubmit(specs.length ? { ...base, specs } : base);
+      } catch (err) {
+        // Backend ka Product model/validator `specs` na le to baaki product phir bhi save karo
+        if (specs.length && err?.response?.status === 400) await onSubmit(base);
+        else throw err;
+      }
     } catch (err) {
       setError(getErrorMessage(err));
       setSaving(false);
@@ -97,7 +118,27 @@ export default function ProductForm({ initial, submitLabel = "Save product", onS
           <input className={`${inputCls} mt-1`} placeholder="new-launches, diwali" value={f.tags} onChange={set("tags")} />
         </label>
         <div className="sm:col-span-2">
-          <ImageUpload label="Product image *" value={f.thumbnail} onChange={(v) => setF((o) => ({ ...o, thumbnail: v }))} required />
+          <MultiImageUpload value={f.images} onChange={(v) => setF((o) => ({ ...o, images: v }))} required />
+        </div>
+
+        <div className="sm:col-span-2">
+          <p className="text-sm font-semibold">
+            Product highlights / specs <span className="font-normal text-slate-400">(product page par "Product Highlights" mein dikhte hain)</span>
+          </p>
+          <div className="mt-2 space-y-2">
+            {f.specs.map((r, i) => (
+              <div key={i} className="flex gap-2">
+                <input className={inputCls} placeholder="Jaise: RAM" value={r.label} onChange={(e) => setF((o) => ({ ...o, specs: o.specs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) }))} />
+                <input className={inputCls} placeholder="Jaise: 12 GB" value={r.value} onChange={(e) => setF((o) => ({ ...o, specs: o.specs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) }))} />
+                <button type="button" aria-label="Row hatao" onClick={() => setF((o) => ({ ...o, specs: o.specs.filter((_, j) => j !== i) }))} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => setF((o) => ({ ...o, specs: [...o.specs, { label: "", value: "" }] }))} className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-indigo-600">
+            <Plus size={15} /> Highlight jodo
+          </button>
         </div>
         <label className={`${label} sm:col-span-2`}>
           Description

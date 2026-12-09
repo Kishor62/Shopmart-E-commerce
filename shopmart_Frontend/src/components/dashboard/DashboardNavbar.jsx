@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { ChevronDown, ExternalLink, LogOut, Menu, ShieldCheck, User, X } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronLeft, ExternalLink, LogOut, Menu, ShieldCheck, User, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import Avatar from "./Avatar";
 import { logout } from "./authSync";
@@ -10,6 +10,7 @@ export default function DashboardNavbar({ variant, menuOpen, onMenu }) {
   const auth = useAuth();
   const user = auth.user;
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -28,9 +29,16 @@ export default function DashboardNavbar({ variant, menuOpen, onMenu }) {
   return (
     <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
       <div className="flex items-center gap-2">
-        <button onClick={onMenu} aria-label="Menu" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100 lg:hidden">
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
+        {variant === "admin" ? (
+          <button onClick={onMenu} aria-label="Menu" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100 lg:hidden">
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        ) : (
+          // User dashboard: mobile par 3-line menu nahi, sirf wapas jaane ka button
+          <button onClick={() => (pathname === "/dashboard" ? navigate("/") : navigate(-1))} aria-label="Wapas" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100 lg:hidden">
+            <ChevronLeft size={24} />
+          </button>
+        )}
         <p className="text-base font-bold text-slate-800">{title}</p>
       </div>
 

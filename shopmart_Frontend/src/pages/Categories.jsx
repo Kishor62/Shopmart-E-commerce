@@ -15,6 +15,20 @@ const SORTS = [
   ["discount", "Best Discount"],
 ];
 
+// Category ki image: poora box bharti hai. Image na ho (ya link toot jaye) to emoji/icon dikhta hai.
+function CatThumb({ c, on, size = "h-14 w-14 sm:h-16 sm:w-16", text = "text-2xl" }) {
+  const [bad, setBad] = useState(false);
+  return (
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-2xl ${size} ${text} ${on ? "bg-blue-50 ring-2 ring-blue-600" : "bg-white ring-1 ring-slate-200"}`}>
+      {c.image && !bad ? (
+        <img src={c.image} alt="" loading="lazy" onError={() => setBad(true)} className="h-full w-full object-cover" />
+      ) : (
+        c.icon || "🛍️"
+      )}
+    </span>
+  );
+}
+
 // Flipkart jaisa: left mein category list, right mein us category ke products
 export default function Categories() {
   const [params, setParams] = useSearchParams();
@@ -40,7 +54,6 @@ export default function Categories() {
     Object.entries(next).forEach(([k, v]) => (v && v !== "all" && v !== "newest" ? p.set(k, v) : p.delete(k)));
     setParams(p, { replace: true });
   };
-
 
   // Category / sort / search badalne par page 1 se shuru
   useEffect(() => {
@@ -95,7 +108,8 @@ export default function Categories() {
   }, [loading, loadingMore, page, pages, products.length]);
 
   const list = [{ slug: "all", name: "All", icon: "🛍️" }, ...(categories || [])];
-  const activeName = query ? `Results for "${query}"` : list.find((c) => c.slug === active)?.name || "Products";
+  const activeCat = list.find((c) => c.slug === active);
+  const activeName = query ? `Results for "${query}"` : activeCat?.name || "Products";
 
   return (
     <section className="mx-auto flex h-[calc(100vh-64px)] max-w-6xl flex-col bg-white md:my-4 md:h-[calc(100vh-96px)] md:overflow-hidden md:rounded-2xl md:border md:border-slate-200">
@@ -129,10 +143,10 @@ export default function Categories() {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        {/* Left: categories */}
+        {/* Left: categories (image ke saath) */}
         <nav className="w-24 shrink-0 overflow-y-auto bg-slate-100 pb-24 sm:w-36">
           {categories === null
-            ? [...Array(7)].map((_, i) => <Skeleton key={i} className="m-2 h-20" />)
+            ? [...Array(7)].map((_, i) => <Skeleton key={i} className="m-2 h-24" />)
             : list.map((c) => {
                 const on = c.slug === active && !query;
                 return (
@@ -142,15 +156,14 @@ export default function Categories() {
                       setQuery("");
                       update({ c: c.slug });
                     }}
-                    className={`relative flex w-full flex-col items-center gap-1.5 px-1 py-4 text-center text-xs font-semibold transition ${
+                    aria-current={on ? "true" : undefined}
+                    className={`relative flex w-full flex-col items-center gap-1.5 px-1 py-3.5 text-center text-xs font-semibold transition ${
                       on ? "bg-white text-blue-600" : "text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     {on && <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-blue-600" />}
-                    <span className={`grid h-12 w-12 place-items-center rounded-full text-2xl ${on ? "bg-blue-50" : "bg-white"}`}>
-                      {c.image ? <img src={c.image} alt="" className="h-8 w-8 object-contain" /> : c.icon || "🛍️"}
-                    </span>
-                    {c.name}
+                    <CatThumb c={c} on={on} />
+                    <span className="line-clamp-2 leading-tight">{c.name}</span>
                   </button>
                 );
               })}
@@ -159,9 +172,12 @@ export default function Categories() {
         {/* Right: products */}
         <div ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto bg-white pb-24">
           <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 py-2.5">
-            <div className="min-w-0">
-              <h2 className="truncate text-[15px] font-bold text-slate-900">{activeName}</h2>
-              {!loading && <p className="text-xs text-slate-500">{total} products</p>}
+            <div className="flex min-w-0 items-center gap-2.5">
+              {!query && activeCat && active !== "all" && <CatThumb c={activeCat} on={false} size="h-10 w-10" text="text-lg" />}
+              <div className="min-w-0">
+                <h2 className="truncate text-[15px] font-bold text-slate-900">{activeName}</h2>
+                {!loading && <p className="text-xs text-slate-500">{total} products</p>}
+              </div>
             </div>
             {!query && (
               <select

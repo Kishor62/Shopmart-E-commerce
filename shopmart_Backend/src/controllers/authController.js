@@ -1,6 +1,26 @@
 import { User } from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
-import { signToken, setAuthCookie, clearAuthCookie } from "../utils/token.js";
+import {
+  signToken,
+  verifyToken,
+  setAuthCookie,
+  clearAuthCookie,
+  COOKIE_NAME,
+} from "../utils/token.js";
+
+export async function session(req, res) {
+  const h = req.headers.authorization;
+  const token = h?.startsWith("Bearer ")
+    ? h.slice(7)
+    : req.cookies?.[COOKIE_NAME];
+  if (!token) return res.json({ success: true, user: null });
+  try {
+    const user = await User.findById(verifyToken(token).id);
+    res.json({ success: true, user: user || null });
+  } catch {
+    res.json({ success: true, user: null });
+  }
+}
 
 function sendAuth(res, user, status = 200) {
   const token = signToken(user._id);

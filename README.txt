@@ -39,3 +39,40 @@ Backend (naya):
      (warna koi bhi /auth/register se khud ko admin bana lega).
 Flow: Admin signup -> account user ki tarah banta hai -> server role=admin set karta hai -> logout -> Login (Admin tab) -> /admin.
 Admin tab par login karne par agar role admin nahi hai to turant logout + error.
+
+
+=== REAL LOCATION + SAVED ADDRESS SYSTEM ===
+Install (frontend):  npm install leaflet@1.9.4 react-leaflet@4.2.1      (React 18 ke liye v4)
+Backend .env mein (optional par achha):  GEO_CONTACT_EMAIL=aapka@email.com   (Nominatim policy: User-Agent mein contact)
+Backend (naye):  models/Address.js, controllers/addressController.js, controllers/geoController.js,
+                 routes/addressRoutes.js, routes/geoRoutes.js, routes/index.js (2 imports + 2 router.use)
+  GET/POST /api/addresses, PUT/DELETE /api/addresses/:id, PATCH /api/addresses/:id/default  (login zaroori, sirf apne address)
+  GET /api/geo/search?q=  /api/geo/reverse?lat=&lon=  /api/geo/pincode/:pin   (public, cache + rate limit)
+  Purane user.addresses pehli baar GET /api/addresses par ek baar apne aap import ho jate hain.
+Frontend (naye): services/addressService.js, context/LocationContext.jsx, components/location/*, pages/Dashboard/MyAddresses/MyAddresses.jsx
+  App.jsx mein <LocationProvider> (CartProvider ke andar) lagana zaroori hai.
+Navbar:   <LocationButton />  (components/location/LocationButton.jsx) apne Navbar.jsx mein lagao.
+Checkout: <CheckoutAddress onChange={setAddress} /> lagao; order payload mein addressId: address.id bhejo;
+          backend order controller mein:  const shipping = await resolveShippingAddress(req.user._id, req.body.addressId);
+          (addressController.js se import). Ye address ki copy deta hai, null aaye to order mat banao.
+
+
+=== GOOGLE LOGIN ===
+Backend:  npm install google-auth-library
+          .env:  GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+          naye: controllers/googleAuthController.js, routes/index.js mein POST /api/auth/google
+Frontend: .env:  VITE_GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com   (dono jagah SAME Client ID; Client Secret ki zaroorat nahi)
+          naya: components/auth/GoogleButton.jsx (Login aur Signup mein lagaya hua hai; Client ID na ho to button chhup jata hai)
+Google Cloud Console: OAuth client (Web) -> Authorized JavaScript origins mein http://localhost:5173 (aur live domain).
+Admin Google se nahi banta (sirf ADMIN_SIGNUP_CODE wala raasta). Naya Google user hamesha role "user" hota hai.
+Dev server aur backend dono restart karo (.env badalne ke baad).
+
+
+=== ORDER TRACKING ===
+Naye frontend files:
+  components/orders/OrderCard.jsx, components/orders/TrackingTimeline.jsx
+  pages/Dashboard/MyOrders/OrderTracking.jsx
+Badle: pages/Dashboard/MyOrders/MyOrders.jsx (cards), App.jsx (route /dashboard/orders/:id/track)
+Map par sirf DELIVERY ki jagah dikhti hai (order ke shippingAddress.latitude/longitude se). Rider ki live GPS nahi, uske liye delivery partner ka GPS feed chahiye.
+Courier card tab dikhta hai jab order mein courier{name,phone,trackingId} ya courierName/courierPhone/trackingId ho.
+Timeline ki tareekhen order.statusHistory (ya history/timeline) se aati hain, warna createdAt/deliveredAt se.

@@ -1,17 +1,12 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
+export const COOKIE_NAME = "token";
+
 export const signToken = (userId) =>
-  jwt.sign(
-    { id: userId },
-    env.JWT_SECRET,
-    { expiresIn: env.JWT_EXPIRES_IN }
-  );
+  jwt.sign({ id: userId }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN });
 
-export const verifyToken = (token) =>
-  jwt.verify(token, env.JWT_SECRET);
-
-const COOKIE_NAME = "token";
+export const verifyToken = (token) => jwt.verify(token, env.JWT_SECRET);
 
 const cookieOptions = {
   httpOnly: true,
@@ -30,5 +25,3 @@ export function setAuthCookie(res, token) {
 export function clearAuthCookie(res) {
   res.clearCookie(COOKIE_NAME, cookieOptions);
 }
-
-export { COOKIE_NAME };

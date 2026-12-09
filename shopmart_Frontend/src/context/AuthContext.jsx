@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
 
   // Profile badalne ke baad latest user dubara laao
   const refreshUser = useCallback(async () => {
-    const res = await api.get("/auth/me");
+    const res = await api.get("/auth/session");
     setUser(res.data.user);
     return res.data.user;
   }, []);
